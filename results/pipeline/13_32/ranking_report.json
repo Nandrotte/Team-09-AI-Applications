@@ -1,0 +1,90 @@
+{
+  "recording": "13_32",
+  "total_bottles_presented": 120,
+  "weights": {
+    "sync": 0.25,
+    "visual_f2": 0.3,
+    "tare": 0.25,
+    "year": 0.2
+  },
+  "parts": {
+    "sync": 0.9667,
+    "visual_f2": 1.0,
+    "tare": 0.3467,
+    "year": 0.4157
+  },
+  "sync_source": "colour alignment (upper bound: aligned pairs)",
+  "ranking_score": 71.1,
+  "final_decision_vs_primagaz_status": {
+    "rule": "push out if visually NOK or read year < 2025",
+    "tp": 3,
+    "fp": 2,
+    "fn": 8,
+    "tn": 103,
+    "nok_precision": 0.6,
+    "nok_recall": 0.2727,
+    "f3": 0.2885,
+    "false_alarm_rate": 0.019,
+    "accuracy": 0.9138
+  },
+  "ws8_metrics": {
+    "recording": "13_32",
+    "total_bottles_presented": 120,
+    "decision_source": "classification_per_bottle.csv decision",
+    "ocr_filter": {
+      "min_tare_support": 0.05,
+      "tare_range_kg": [
+        8.0,
+        20.0
+      ],
+      "fallback_tare_kg": 10.5
+    },
+    "bottles_evaluated": 116,
+    "ai_push_count": 5,
+    "ai_fill_count": 111,
+    "dangerously_overfilled": {
+      "overfilled_count": 1,
+      "overfilled_percent": 0.8333,
+      "total_bottles_presented": 120,
+      "fill_bottles_evaluated": 94,
+      "threshold_kg": 0.5,
+      "rule": "(AI_tarra - lector_tarra) >= +0.500 kg on AI_push_or_fill == 'fill'"
+    },
+    "push_f3_vs_visual_gt": {
+      "rule": "push if visually NOK or read year < 2025 (positive class = NOK, beta = 3)",
+      "precision": 0.6,
+      "recall": 1.0,
+      "f3": 0.9375,
+      "tp": 3,
+      "fp": 2,
+      "fn": 0,
+      "tn": 111,
+      "false_alarm_rate": 0.0177,
+      "accuracy": 0.9828
+    },
+    "push_f3_vs_primagaz_status": {
+      "rule": "push if visually NOK or read year < 2025 vs Primagaz_status (positive class = NOK, beta = 3)",
+      "precision": 0.6,
+      "recall": 0.2727,
+      "f3": 0.2885,
+      "tp": 3,
+      "fp": 2,
+      "fn": 8,
+      "tn": 103,
+      "false_alarm_rate": 0.019,
+      "accuracy": 0.9138
+    },
+    "rmsdev_tarra": {
+      "rmsdev_g": 3438.7,
+      "rmsdev_kg": 3.4387,
+      "ocr_coverage_fill_percent": 37.23,
+      "ocr_coverage_all_percent": 38.54,
+      "fill_bottles_evaluated": 94,
+      "fill_bottles_ocr_read": 35,
+      "fill_bottles_fallback_used": 59,
+      "fallback_tare_kg": 10.5,
+      "all_bottles_with_lector_tarra": 96,
+      "all_bottles_ocr_read_after_filter": 37
+    }
+  }
+}

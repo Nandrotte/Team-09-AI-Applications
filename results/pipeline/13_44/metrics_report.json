@@ -1,0 +1,60 @@
+{
+  "recording": "13_44",
+  "total_bottles_presented": 154,
+  "decision_source": "classification_per_bottle.csv decision",
+  "ocr_filter": {
+    "min_tare_support": 0.05,
+    "tare_range_kg": [
+      8.0,
+      20.0
+    ],
+    "fallback_tare_kg": 10.5
+  },
+  "bottles_evaluated": 154,
+  "ai_push_count": 8,
+  "ai_fill_count": 146,
+  "dangerously_overfilled": {
+    "overfilled_count": 1,
+    "overfilled_percent": 0.6494,
+    "total_bottles_presented": 154,
+    "fill_bottles_evaluated": 126,
+    "threshold_kg": 0.5,
+    "rule": "(AI_tarra - lector_tarra) >= +0.500 kg on AI_push_or_fill == 'fill'"
+  },
+  "push_f3_vs_visual_gt": {
+    "rule": "push if visually NOK or read year < 2025 (positive class = NOK, beta = 3)",
+    "precision": 0.125,
+    "recall": 0.5,
+    "f3": 0.3846,
+    "tp": 1,
+    "fp": 7,
+    "fn": 1,
+    "tn": 145,
+    "false_alarm_rate": 0.0461,
+    "accuracy": 0.9481
+  },
+  "push_f3_vs_primagaz_status": {
+    "rule": "push if visually NOK or read year < 2025 vs Primagaz_status (positive class = NOK, beta = 3)",
+    "precision": 0.25,
+    "recall": 0.2857,
+    "f3": 0.2817,
+    "tp": 2,
+    "fp": 6,
+    "fn": 5,
+    "tn": 141,
+    "false_alarm_rate": 0.0408,
+    "accuracy": 0.9286
+  },
+  "rmsdev_tarra": {
+    "rmsdev_g": 2934.0,
+    "rmsdev_kg": 2.934,
+    "ocr_coverage_fill_percent": 35.71,
+    "ocr_coverage_all_percent": 36.15,
+    "fill_bottles_evaluated": 126,
+    "fill_bottles_ocr_read": 45,
+    "fill_bottles_fallback_used": 81,
+    "fallback_tare_kg": 10.5,
+    "all_bottles_with_lector_tarra": 130,
+    "all_bottles_ocr_read_after_filter": 47
+  }
+}

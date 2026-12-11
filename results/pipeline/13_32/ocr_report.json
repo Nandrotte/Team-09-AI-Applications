@@ -1,0 +1,78 @@
+{
+  "recording": "13_32",
+  "engine": "EasyOCR (en) native-ROI detect+recognize + LAB-CLAHE + regex + weighted vote",
+  "settings": {
+    "per_camera": 3,
+    "cameras": [
+      "front",
+      "back_left",
+      "back_right"
+    ],
+    "band": [
+      0.18,
+      0.66
+    ],
+    "max_side": 960,
+    "detect_max_side": 960,
+    "localize_rois": true,
+    "mag_ratio": 1.0,
+    "rotation": false,
+    "min_tare_support": 0.05,
+    "tare_range_kg": [
+      8.0,
+      20.0
+    ],
+    "min_year_support": 0.0,
+    "early_stop": true,
+    "early_stop_support": 0.35
+  },
+  "compute": {
+    "crops_processed": 937,
+    "rois_localized_total": 1561,
+    "crops_skipped_early_stop": 107,
+    "early_stopped_bottles": 25,
+    "crops_saved_percent": 10.25,
+    "debug_rois_saved": 10
+  },
+  "bottles": 116,
+  "mapping": "colour alignment",
+  "seconds": 1074.4,
+  "tare_vs_lector_reading": {
+    "bottles": 96,
+    "read": 37,
+    "coverage": 0.3854,
+    "mae_kg": 0.183,
+    "median_abs_error_kg": 0.0,
+    "rmse_kg": 0.853,
+    "exact_0.1kg": 0.8649,
+    "within_0.2kg": 0.9189,
+    "gross_errors_over_1kg": 1,
+    "usable_rate": 0.3438
+  },
+  "tare_vs_primagaz_scale": {
+    "bottles": 96,
+    "read": 30,
+    "coverage": 0.3125,
+    "mae_kg": 0.207,
+    "median_abs_error_kg": 0.0,
+    "rmse_kg": 0.94,
+    "exact_0.1kg": 0.8667,
+    "within_0.2kg": 0.9,
+    "gross_errors_over_1kg": 1,
+    "usable_rate": 0.2812
+  },
+  "year": {
+    "bottles": 89,
+    "read": 42,
+    "coverage": 0.4719,
+    "decision_rule": "certified if year >= 2025",
+    "exact": 0.8333,
+    "mae_years": 1.881,
+    "decision_accuracy": 0.9286,
+    "wrong_expired_decisions": 3,
+    "usable_rate": 0.3933
+  },
+  "tare_score_partial_credit": 0.3467,
+  "year_score": 0.4157,
+  "note": "Ground-truth values marked '?' or uncertain in the workbook are excluded."
+}

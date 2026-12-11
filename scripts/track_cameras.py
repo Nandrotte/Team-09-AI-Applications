@@ -18,10 +18,19 @@ import time
 from pathlib import Path
 
 import cv2
+import torch
 from ultralytics import YOLO
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from gass import CAMERAS, ROOT, RESULTS, video_path  # noqa: E402
+
+
+def _default_device() -> str:
+    if torch.cuda.is_available():
+        return "0"
+    if getattr(torch.backends, "mps", None) and torch.backends.mps.is_available():
+        return "mps"
+    return "cpu"
 
 
 def track_camera(model_path: Path, video: Path, out_csv: Path, args) -> dict:
@@ -79,10 +88,13 @@ def main() -> int:
     parser.add_argument("--imgsz", type=int, default=640)
     parser.add_argument("--stride", type=int, default=2, help="process every Nth frame")
     parser.add_argument("--tracker", default="bytetrack.yaml")
-    parser.add_argument("--device", default="0")
+    parser.add_argument("--device", default=None, help="CUDA index, 'mps', or 'cpu' (default: auto)")
     parser.add_argument("--max-frames", type=int, default=0, help="0 = whole video")
     parser.add_argument("--out-dir", type=Path, default=None)
     args = parser.parse_args()
+    if args.device is None:
+        args.device = _default_device()
+    print(f"using device: {args.device}, model: {args.model.name}", flush=True)
 
     out_dir = args.out_dir or RESULTS / "pipeline" / args.recording
     out_dir.mkdir(parents=True, exist_ok=True)

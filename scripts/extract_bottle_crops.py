@@ -49,9 +49,11 @@ def pick_frames(rows: list[dict], n: int) -> list[dict]:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--recording", required=True)
-    parser.add_argument("--mode", default="strict", choices=["strict", "robust"])
+    parser.add_argument("--mode", default="robust", choices=["strict", "robust"])
     parser.add_argument("--per-camera", type=int, default=5)
     parser.add_argument("--pad", type=float, default=0.03, help="padding as fraction of box size")
+    parser.add_argument("--ocr-band", type=float, nargs=2, default=[0.18, 0.66],
+                        help="native-resolution vertical band [y0, y1] saved for OCR under ocr_bands/ (collar+shoulder)")
     parser.add_argument("--dir", type=Path, default=None)
     args = parser.parse_args()
 
@@ -60,6 +62,9 @@ def main() -> int:
     crop_dir = folder / "crops"
     if crop_dir.exists():
         shutil.rmtree(crop_dir)
+    ocr_band_dir = folder / "ocr_bands"
+    if ocr_band_dir.exists():
+        shutil.rmtree(ocr_band_dir)
 
     wanted: dict[str, dict[int, list[tuple[int, tuple]]]] = defaultdict(lambda: defaultdict(list))
     for camera in CAMERAS:
@@ -98,8 +103,18 @@ def main() -> int:
                     out = crop_dir / f"{bottle_id:03d}" / f"{camera}_{frame_no:05d}.jpg"
                     out.parent.mkdir(parents=True, exist_ok=True)
                     cv2.imwrite(str(out), crop, [cv2.IMWRITE_JPEG_QUALITY, 92])
+                    # Also slice the collar/shoulder inkjet band directly from the native video frame (no downscale).
+                    bh = yb - ya
+                    by0 = ya + int(bh * args.ocr_band[0])
+                    by1 = ya + int(bh * args.ocr_band[1])
+                    band_crop = frame[by0:by1, xa:xb]
+                    band_out = ocr_band_dir / f"{bottle_id:03d}" / f"{camera}_{frame_no:05d}.jpg"
+                    band_out.parent.mkdir(parents=True, exist_ok=True)
+                    cv2.imwrite(str(band_out), band_crop, [cv2.IMWRITE_JPEG_QUALITY, 95])
                     index_rows.append({"bottle_id": bottle_id, "camera": camera, "frame": frame_no,
-                                       "path": str(out.relative_to(folder)), "x1": xa, "y1": ya, "x2": xb, "y2": yb})
+                                       "path": str(out.relative_to(folder)),
+                                       "ocr_band_path": str(band_out.relative_to(folder)),
+                                       "x1": xa, "y1": ya, "x2": xb, "y2": yb})
                     crops_per_bottle[bottle_id].append(cyan_fraction(crop))
             elif not cap.grab():
                 break

@@ -36,7 +36,7 @@ def read_optional(path: Path, key: str = "bottle_id") -> dict[int, dict]:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--recording", required=True)
-    parser.add_argument("--mode", default="strict", choices=["strict", "robust"])
+    parser.add_argument("--mode", default="robust", choices=["strict", "robust"])
     parser.add_argument("--start-s", type=float, default=0.0)
     parser.add_argument("--duration-s", type=float, default=60.0)
     parser.add_argument("--panel-width", type=int, default=640)

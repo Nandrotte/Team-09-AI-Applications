@@ -1,0 +1,54 @@
+{
+  "recording": "13_44",
+  "weights": "models/ok_nok_best.pt",
+  "threshold": 0.22,
+  "aggregation": "mean over all crops",
+  "mapping": "colour alignment",
+  "bottles_evaluated": 154,
+  "vs_classification (visual ground truth)": {
+    "tp": 1,
+    "fp": 2,
+    "fn": 1,
+    "tn": 150,
+    "nok_precision": 0.3333,
+    "nok_recall": 0.5,
+    "f2": 0.4545,
+    "false_alarm_rate": 0.0132,
+    "accuracy": 0.9805,
+    "f3": 0.4762
+  },
+  "vs_classification, mean over all crops": {
+    "tp": 1,
+    "fp": 2,
+    "fn": 1,
+    "tn": 150,
+    "nok_precision": 0.3333,
+    "nok_recall": 0.5,
+    "f3": 0.4762,
+    "false_alarm_rate": 0.0132,
+    "accuracy": 0.9805
+  },
+  "vs_classification, top-k crops": {
+    "tp": 1,
+    "fp": 16,
+    "fn": 1,
+    "tn": 136,
+    "nok_precision": 0.0588,
+    "nok_recall": 0.5,
+    "f3": 0.2857,
+    "false_alarm_rate": 0.1053,
+    "accuracy": 0.8896
+  },
+  "vs_primagaz_status (operator, for information)": {
+    "tp": 1,
+    "fp": 2,
+    "fn": 6,
+    "tn": 145,
+    "nok_precision": 0.3333,
+    "nok_recall": 0.1429,
+    "f2": 0.1613,
+    "false_alarm_rate": 0.0136,
+    "accuracy": 0.9481,
+    "f3": 0.1515
+  }
+}

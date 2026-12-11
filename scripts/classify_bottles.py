@@ -22,6 +22,7 @@ import sys
 from collections import defaultdict
 from pathlib import Path
 
+import torch
 from ultralytics import YOLO
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -31,15 +32,27 @@ from gass.gt_mapping import load_mapping  # noqa: E402
 from gass.metrics import binary_metrics  # noqa: E402
 
 
+def _default_device() -> str:
+    if torch.cuda.is_available():
+        return "0"
+    if getattr(torch.backends, "mps", None) and torch.backends.mps.is_available():
+        return "mps"
+    return "cpu"
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--recording", required=True)
     parser.add_argument("--dir", type=Path, default=None)
     parser.add_argument("--weights", type=Path, default=ROOT / "models" / "ok_nok_best.pt")
     parser.add_argument("--threshold", type=float, default=None, help="default: models/ok_nok_threshold.json")
-    parser.add_argument("--top", type=int, default=3, help="mean of the N highest crop scores per bottle")
-    parser.add_argument("--device", default="0")
+    parser.add_argument("--aggregation", default="mean", choices=["mean", "top"],
+                        help="bottle score aggregation: mean over all crops (default) or top-N crops")
+    parser.add_argument("--top", type=int, default=3, help="N highest crop scores when --aggregation top")
+    parser.add_argument("--device", default=None, help="CUDA index, 'mps', or 'cpu' (default: auto)")
     args = parser.parse_args()
+    if args.device is None:
+        args.device = _default_device()
 
     folder = args.dir or RESULTS / "pipeline" / args.recording
     info = json.loads((ROOT / "models" / "ok_nok_threshold.json").read_text(encoding="utf-8"))
@@ -62,11 +75,14 @@ def main() -> int:
             probs.append(p)
             crop_rows.append({"bottle_id": bottle_id, "crop": path.name, "nok_probability": round(p, 4)})
         top = sorted(probs, reverse=True)[:args.top]
-        scores[bottle_id] = {"score": sum(top) / len(top), "mean_all": sum(probs) / len(probs), "crops": len(probs)}
+        top_mean = sum(top) / len(top)
+        mean_all = sum(probs) / len(probs)
+        score = mean_all if args.aggregation == "mean" else top_mean
+        scores[bottle_id] = {"score": score, "top_score": top_mean, "mean_all": mean_all, "crops": len(probs)}
 
     gt = load_ground_truth(args.recording).set_index("id")
     mapping, mapping_source = load_mapping(folder)
-    rows, pred, truth_visual, truth_status, pred_mean = [], [], [], [], []
+    rows, pred, truth_visual, truth_status, pred_mean, pred_top = [], [], [], [], [], []
     for bottle_id, s in sorted(scores.items()):
         decision = s["score"] >= threshold
         gt_id = mapping.get(bottle_id)
@@ -77,6 +93,7 @@ def main() -> int:
             row["gt_primagaz_status"] = gt.loc[gt_id, "primagaz_status"]
             pred.append(decision)
             pred_mean.append(s["mean_all"] >= threshold)
+            pred_top.append(s["top_score"] >= threshold)
             truth_visual.append(row["gt_classification"] == "nok")
             truth_status.append(row["gt_primagaz_status"] == "NOK")
         rows.append(row)
@@ -91,13 +108,21 @@ def main() -> int:
         writer.writeheader()
         writer.writerows(crop_rows)
 
+    agg_desc = "mean over all crops" if args.aggregation == "mean" else f"mean of top-{args.top} crop NOK probabilities"
+    visual_f2 = binary_metrics(pred, truth_visual, beta=2.0)
+    visual_f3 = binary_metrics(pred, truth_visual, beta=3.0)
+    visual_combined = {**visual_f2, "f3": visual_f3["f3"]}
+    status_f2 = binary_metrics(pred, truth_status, beta=2.0)
+    status_f3 = binary_metrics(pred, truth_status, beta=3.0)
+    status_combined = {**status_f2, "f3": status_f3["f3"]}
     report = {
         "recording": args.recording, "weights": str(args.weights.relative_to(ROOT)), "threshold": threshold,
-        "aggregation": f"mean of top-{args.top} crop NOK probabilities", "mapping": mapping_source,
+        "aggregation": agg_desc, "mapping": mapping_source,
         "bottles_evaluated": len(pred),
-        "vs_classification (visual ground truth)": binary_metrics(pred, truth_visual),
-        "vs_classification, mean over all crops": binary_metrics(pred_mean, truth_visual),
-        "vs_primagaz_status (operator, for information)": binary_metrics(pred, truth_status),
+        "vs_classification (visual ground truth)": visual_combined,
+        "vs_classification, mean over all crops": binary_metrics(pred_mean, truth_visual, beta=3.0),
+        "vs_classification, top-k crops": binary_metrics(pred_top, truth_visual, beta=3.0),
+        "vs_primagaz_status (operator, for information)": status_combined,
     }
     (folder / "classification_report.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
     print(json.dumps(report, indent=2))

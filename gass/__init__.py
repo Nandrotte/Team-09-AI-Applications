@@ -3,7 +3,8 @@
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-RAW_PRIMAGAZ = ROOT / "data" / "raw" / "primagaz"
+_PRIMAGAZ_SUBDIR = ROOT / "data" / "raw" / "primagaz"
+RAW_PRIMAGAZ = _PRIMAGAZ_SUBDIR if _PRIMAGAZ_SUBDIR.is_dir() else ROOT / "data" / "raw"
 RESULTS = ROOT / "results"
 CAMERAS = ("front", "back_left", "back_right")
 

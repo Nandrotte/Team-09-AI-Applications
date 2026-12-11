@@ -38,7 +38,10 @@ results/training/ok_nok_*/weights/
 results/training/ok_nok_yolo26n_cls/
 results/training/ok_nok_*/*batch*.jpg
 results/pipeline/**/crops/
+results/pipeline/**/ocr_bands/
+results/pipeline/**/debug_ocr_rois/
 results/pipeline/**/ocr_cache/
+results/pipeline/*_backup*/
 results/pipeline/**/*.mp4
 results/pipeline/**/tracks_*.csv
 results/pipeline/**/crops_index.csv
@@ -52,6 +55,8 @@ results/pipeline/**/colour_check.json
 .idea/
 .env
 .ultralytics/
+.DS_Store
+*.log
 
 # Large videos (regenerate with scripts/render_demo_video.py)
 *.mp4

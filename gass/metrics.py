@@ -100,7 +100,7 @@ def ranking_score(parts: dict[str, float], weights: dict[str, float] = RANKING_W
 
 
 def binary_metrics(pred: list[bool], truth: list[bool], beta: float = 2.0) -> dict:
-    """NOK = positive class. F2 weights recall higher (missing a bad bottle is worse)."""
+    """NOK = positive class. F_beta weights recall higher (beta=2 or WS8 beta=3)."""
     tp = sum(p and t for p, t in zip(pred, truth))
     fp = sum(p and not t for p, t in zip(pred, truth))
     fn = sum(t and not p for p, t in zip(pred, truth))
@@ -114,3 +114,42 @@ def binary_metrics(pred: list[bool], truth: list[bool], beta: float = 2.0) -> di
             f"f{beta:g}": round(fbeta, 4),
             "false_alarm_rate": round(fp / (fp + tn), 4) if fp + tn else 0.0,
             "accuracy": round((tp + tn) / len(pred), 4) if pred else None}
+
+
+def ws8_tare_fill_metrics(
+    fill_pairs: list[tuple[float | None, float]],
+    total_bottles_presented: int,
+    fallback_tare_kg: float = 10.5,
+    overfill_threshold_kg: float = 0.5,
+) -> dict:
+    """WS8 metrics on all bottles sent to the filling station (AI_push_or_fill == 'fill').
+
+    fill_pairs: (valid OCR tare or None, lector ground-truth tare) for fill bottles with
+    a known lector tare. Unread bottles receive `fallback_tare_kg` before computing RMSE
+    and dangerous overfill (+500 g).
+    """
+    n_fill = len(fill_pairs)
+    n_ocr_read = sum(1 for p, _ in fill_pairs if p is not None)
+    n_fallback = n_fill - n_ocr_read
+    signed_errors = [(fallback_tare_kg if p is None else p) - t for p, t in fill_pairs]
+    overfilled_count = sum(1 for diff in signed_errors if diff >= overfill_threshold_kg - 1e-9)
+    overfilled_pct = round(100.0 * overfilled_count / total_bottles_presented, 4) if total_bottles_presented else 0.0
+    if signed_errors:
+        rmsdev_kg = math.sqrt(statistics.mean(e * e for e in signed_errors))
+        rmsdev_g = rmsdev_kg * 1000.0
+    else:
+        rmsdev_kg = None
+        rmsdev_g = None
+    return {
+        "total_bottles_presented": total_bottles_presented,
+        "fill_bottles_evaluated": n_fill,
+        "fill_bottles_ocr_read": n_ocr_read,
+        "fill_bottles_fallback_used": n_fallback,
+        "fallback_tare_kg": fallback_tare_kg,
+        "ocr_coverage_fill_percent": round(100.0 * n_ocr_read / n_fill, 2) if n_fill else 0.0,
+        "overfilled_count": overfilled_count,
+        "overfilled_threshold_kg": overfill_threshold_kg,
+        "overfilled_percent": overfilled_pct,
+        "rmsdev_kg": round(rmsdev_kg, 4) if rmsdev_kg is not None else None,
+        "rmsdev_g": round(rmsdev_g, 1) if rmsdev_g is not None else None,
+    }

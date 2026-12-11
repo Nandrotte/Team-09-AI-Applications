@@ -21,13 +21,72 @@ import json
 import sys
 from pathlib import Path
 
+import cv2
+
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from gass import CAMERAS, RESULTS  # noqa: E402
+from gass import CAMERAS, RESULTS, video_path  # noqa: E402
+from gass.colour import cyan_fraction  # noqa: E402
 from gass.evaluation import evaluate_against_reference  # noqa: E402
 from gass.ground_truth import load_ground_truth  # noqa: E402
 from gass.reference_frames import load_reference_frames  # noqa: E402
-from gass.sync import (build_combos, estimate_offset_purity, load_biggest_boxes, read_bottles,  # noqa: E402
+from gass.sync import (build_combos, find_offset_peaks, load_biggest_boxes, read_bottles,  # noqa: E402
                        sync_robust, sync_strict, write_bottles)
+
+
+def _sample_colour_agreement(
+    recording: str,
+    ref_cam: str,
+    cam: str,
+    ref_boxes: dict[int, tuple[int, tuple]],
+    cam_boxes: dict[int, tuple[int, tuple]],
+    offset: int,
+    stride: int,
+    max_samples: int = 30,
+) -> float | None:
+    """Measure cyan/black bottle-colour agreement between ref_cam and cam at a candidate offset.
+
+    This disambiguates periodic 1-bottle-cycle peaks (~100 frames apart) where track purity alone
+    can be similar even though the camera is looking at the previous/next bottle.
+    """
+    try:
+        ref_vid = video_path(recording, ref_cam)
+        cam_vid = video_path(recording, cam)
+    except FileNotFoundError:
+        return None
+    # Pick one representative middle frame per ref track that also has a matched box in `cam`.
+    by_track: dict[int, list[tuple[int, int]]] = {}
+    for fr, (tid, _) in sorted(ref_boxes.items()):
+        target = fr + offset
+        matched_fr = target if target in cam_boxes else (target - 1 if stride > 1 and (target - 1) in cam_boxes else None)
+        if matched_fr is not None:
+            by_track.setdefault(tid, []).append((fr, matched_fr))
+    reps = [pairs[len(pairs) // 2] for pairs in by_track.values() if len(pairs) >= 6]
+    if not reps:
+        return None
+    step = max(1, len(reps) // max_samples)
+    chosen = reps[::step][:max_samples]
+
+    cap_ref = cv2.VideoCapture(str(ref_vid))
+    cap_cam = cv2.VideoCapture(str(cam_vid))
+    agree, compared = 0, 0
+    try:
+        for fr_ref, fr_cam in chosen:
+            cap_ref.set(cv2.CAP_PROP_POS_FRAMES, fr_ref)
+            ok1, img1 = cap_ref.read()
+            cap_cam.set(cv2.CAP_PROP_POS_FRAMES, fr_cam)
+            ok2, img2 = cap_cam.read()
+            if not (ok1 and ok2):
+                continue
+            x1, y1, x2, y2 = (int(v) for v in ref_boxes[fr_ref][1])
+            cx1, cy1, cx2, cy2 = (int(v) for v in cam_boxes[fr_cam][1])
+            c1 = cyan_fraction(img1[max(0, y1):y2, max(0, x1):x2]) >= 0.25
+            c2 = cyan_fraction(img2[max(0, cy1):cy2, max(0, cx1):cx2]) >= 0.25
+            agree += int(c1 == c2)
+            compared += 1
+    finally:
+        cap_ref.release()
+        cap_cam.release()
+    return round(agree / compared, 4) if compared else None
 
 
 def main() -> int:
@@ -40,8 +99,8 @@ def main() -> int:
     parser.add_argument("--min-area", type=float, default=0.08,
                         help="ignore boxes smaller than this fraction of the frame")
     parser.add_argument("--max-missing", type=int, default=1, help="robust mode: cameras allowed to miss")
-    parser.add_argument("--main-mode", default="strict", choices=["strict", "robust"],
-                        help="mode used by the next pipeline steps (default: the lecturer's rule)")
+    parser.add_argument("--main-mode", default="robust", choices=["strict", "robust"],
+                        help="mode used by the next pipeline steps (default: robust)")
     parser.add_argument("--dir", type=Path, default=None)
     args = parser.parse_args()
 
@@ -55,13 +114,35 @@ def main() -> int:
 
     offsets = {ref_cam: 0}
     offset_support = {}
+    offset_colour_check = {}
     if args.offsets:
         offsets.update({k: int(v) for k, v in (item.split("=") for item in args.offsets)})
     else:
         for camera in args.cameras[1:]:
-            offsets[camera], offset_support[camera] = estimate_offset_purity(biggest[ref_cam], biggest[camera],
-                                                                             stride=stride)
+            peaks = find_offset_peaks(biggest[ref_cam], biggest[camera], stride=stride, min_separation=30, top_n=4)
+            best_peak = peaks[0] if peaks else {"offset": 0, "score": 0.0, "purity": 0.0}
+            if len(peaks) > 1:
+                best_combined = -1.0
+                for p in peaks:
+                    col_acc = _sample_colour_agreement(
+                        args.recording, ref_cam, camera, biggest[ref_cam], biggest[camera], p["offset"], stride
+                    )
+                    p["colour_agreement"] = col_acc
+                    combined = p["score"] * (0.4 + 0.6 * col_acc) if col_acc is not None else p["score"]
+                    p["combined_score"] = round(combined, 4)
+                    if combined > best_combined:
+                        best_combined = combined
+                        best_peak = p
+                offset_colour_check[camera] = peaks
+            offsets[camera] = best_peak["offset"]
+            offset_support[camera] = best_peak["score"]
     print("offsets (camera frame - reference frame):", offsets)
+    if offset_colour_check:
+        for cam, pks in offset_colour_check.items():
+            summary = ", ".join(
+                f"{p['offset']:+d} (ov_pur={p['score']:.3f}, col={p.get('colour_agreement')})" for p in pks
+            )
+            print(f"  {cam} peaks: {summary}")
 
     n_frames = min(meta[c]["frame_count"] - offsets.get(c, 0) for c in args.cameras)
     combos = build_combos(biggest, offsets, args.cameras, range(0, n_frames, stride), stride)
@@ -72,6 +153,7 @@ def main() -> int:
     except FileNotFoundError:
         reference = {}
     report = {"recording": args.recording, "main_mode": args.main_mode, "offsets": offsets, "offset_purity": offset_support,
+              "offset_candidates": offset_colour_check,
               "k": args.k, "stride": stride, "min_area": args.min_area,
               "ground_truth_bottles": int(len(gt)), "reference_bottles": len(reference), "modes": {}}
     for mode in ("strict", "robust"):

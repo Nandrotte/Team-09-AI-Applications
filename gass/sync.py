@@ -55,20 +55,23 @@ def load_biggest_boxes(csv_path: Path, min_area: float = 0.0) -> dict[int, tuple
     return {frame: (track, box) for frame, (_, track, box) in best.items()}
 
 
-def estimate_offset_purity(ref: dict[int, tuple[int, tuple]], cam: dict[int, tuple[int, tuple]],
-                           search: int = 120, stride: int = 2) -> tuple[int, float]:
-    """Offset (camera frame - reference frame) at which the biggest-box track ids of the
-    two cameras agree best.
+def find_offset_peaks(
+    ref: dict[int, tuple[int, tuple]],
+    cam: dict[int, tuple[int, tuple]],
+    search: int = 120,
+    stride: int = 2,
+    min_separation: int = 30,
+    top_n: int = 4,
+) -> list[dict]:
+    """Return top distinct local-peak offset candidates scored by overlap-weighted track purity.
 
-    For a candidate offset, every sampled reference frame pairs a reference track id
-    with a camera track id. At the right offset each reference track co-occurs with
-    (almost) one camera track; at a wrong offset bottle boundaries are shifted and the
-    pairs get mixed. Purity = share of pairs that belong to the dominant camera track
-    of their reference track. Changes of the biggest box are less reliable (each
-    camera sees a bottle enter at a different moment), purity uses the whole visit.
+    Using full overlap (`total / len(ref_frames)` without clamping at 0.5) prevents periodic
+    1-bottle-cycle aliasing (~100 frames) where a shifted offset has similar purity on fewer
+    overlapping frames.
     """
-    best = (-1.0, 0)
     ref_frames = sorted(ref)
+    n_ref = max(1, len(ref_frames))
+    candidates = []
     for offset in range(-search, search + 1):
         pairs: dict[int, dict[int, int]] = {}
         total = 0
@@ -83,11 +86,34 @@ def estimate_offset_purity(ref: dict[int, tuple[int, tuple]], cam: dict[int, tup
         if total == 0:
             continue
         purity = sum(max(c.values()) for c in pairs.values()) / total
-        # also reward overlap, so an offset that pairs only a few frames cannot win
-        score = purity * min(1.0, total / max(1, len(ref_frames) * 0.5))
-        if score > best[0]:
-            best = (score, offset)
-    return best[1], round(best[0], 4)
+        overlap = total / n_ref
+        score = purity * overlap
+        candidates.append({
+            "offset": offset,
+            "score": round(score, 4),
+            "purity": round(purity, 4),
+            "overlap": round(overlap, 4),
+            "total": total,
+        })
+    candidates.sort(key=lambda c: (c["score"], c["total"], -abs(c["offset"])), reverse=True)
+    peaks: list[dict] = []
+    for cand in candidates:
+        if all(abs(cand["offset"] - p["offset"]) >= min_separation for p in peaks):
+            peaks.append(cand)
+            if len(peaks) >= top_n:
+                break
+    return peaks
+
+
+def estimate_offset_purity(ref: dict[int, tuple[int, tuple]], cam: dict[int, tuple[int, tuple]],
+                           search: int = 120, stride: int = 2) -> tuple[int, float]:
+    """Offset (camera frame - reference frame) at which the biggest-box track ids of the
+    two cameras agree best (overlap-weighted purity).
+    """
+    peaks = find_offset_peaks(ref, cam, search=search, stride=stride, top_n=1)
+    if not peaks:
+        return 0, 0.0
+    return peaks[0]["offset"], peaks[0]["score"]
 
 
 def build_combos(biggest: dict[str, dict], offsets: dict[str, int], cameras: list[str],

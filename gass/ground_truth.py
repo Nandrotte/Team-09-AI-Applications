@@ -44,6 +44,9 @@ def load_ground_truth(recording: str) -> pd.DataFrame:
     rows = []
     for _, row in raw.iterrows():
         year, year_unc = _parse_number(row.get("year"))
+        # Exclude placeholder/phantom workbook rows (e.g. IDs 155-156 in 13_44 with year=1900).
+        if not math.isnan(year) and int(year) == 1900:
+            continue
         tarra, tarra_unc = _parse_number(row.get("tarra"))
         pr_tare = row.get("Pr_Tare_KG")
         rows.append({

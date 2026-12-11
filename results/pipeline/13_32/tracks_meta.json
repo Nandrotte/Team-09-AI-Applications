@@ -1,0 +1,44 @@
+{
+  "front": {
+    "video": "data/raw/13_32/13_32_front_cropped.mp4",
+    "fps": 23.0,
+    "frame_count": 15468,
+    "width": 2704,
+    "height": 1520,
+    "stride": 2,
+    "conf": 0.25,
+    "imgsz": 640,
+    "model": "models/primagaz_detector.pt",
+    "class_id": 0,
+    "rows": 6013,
+    "seconds": 634.5
+  },
+  "back_left": {
+    "video": "data/raw/13_32/13_32_back_left_cropped.mp4",
+    "fps": 23.0,
+    "frame_count": 15468,
+    "width": 2704,
+    "height": 1520,
+    "stride": 2,
+    "conf": 0.25,
+    "imgsz": 640,
+    "model": "models/primagaz_detector.pt",
+    "class_id": 0,
+    "rows": 5850,
+    "seconds": 605.4
+  },
+  "back_right": {
+    "video": "data/raw/13_32/13_32_back_right_cropped.mp4",
+    "fps": 23.0,
+    "frame_count": 15468,
+    "width": 2704,
+    "height": 1520,
+    "stride": 2,
+    "conf": 0.25,
+    "imgsz": 640,
+    "model": "models/primagaz_detector.pt",
+    "class_id": 0,
+    "rows": 6332,
+    "seconds": 554.5
+  }
+}

@@ -35,12 +35,14 @@ def main() -> int:
     rec = ["--recording", args.recording]
     steps = {
         1: ["track_cameras.py", *rec, "--model", args.detector],
-        2: ["sync_cameras.py", *rec],
-        3: ["extract_bottle_crops.py", *rec],
-        4: ["classify_bottles.py", *rec],
-        5: ["ocr_bottles.py", *rec],
-        6: ["score_recording.py", *rec],
-        7: ["render_demo_video.py", *rec, "--start-s", str(args.demo_start_s),
+        2: ["sync_cameras.py", *rec, "--main-mode", "robust"],
+        3: ["extract_bottle_crops.py", *rec, "--mode", "robust"],
+        4: ["classify_bottles.py", *rec, "--aggregation", "mean"],
+        5: ["ocr_bottles.py", *rec, "--max-side", "960", "--mag-ratio", "1.0", "--band", "0.42", "0.78",
+            "--per-camera", "2", "--early-stop", "--min-tare-support", "0.15",
+            "--min-tare-kg", "5.0", "--max-tare-kg", "20.0"],
+        6: ["score_recording.py", *rec, "--min-tare-support", "0.15", "--min-tare-kg", "5.0", "--max-tare-kg", "20.0"],
+        7: ["render_demo_video.py", *rec, "--mode", "robust", "--start-s", str(args.demo_start_s),
             "--duration-s", str(args.demo_duration_s)],
     }
     for number in range(args.from_step, args.to_step + 1):

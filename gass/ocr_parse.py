@@ -19,12 +19,16 @@ DIGIT_FIX = str.maketrans({"O": "0", "o": "0", "D": "0", "Q": "0", "I": "1", "l"
                            "i": "1", "S": "5", "s": "5", "B": "8", "Z": "2", "z": "2", "g": "9"})
 
 TARE_RE = re.compile(r"(?<![\d.])(\d{1,2})\s?[.,·:]\s?(\d{1,2})\s*(?:K\s*[G6C]|KG|kg)", re.I)
-# Seen on the Primagaz videos: "1064KG", "107 KG" (decimal point lost), "10 9KC" (space).
-TARE_NO_SEP_RE = re.compile(r"(?<![\d.])(\d{2})(\d{1,2})\s*K\s*[G6C]", re.I)
+# Collar/shoulder stamps often explicitly say TARE/TARRA even if "KG" is clipped or faint.
+TARE_LABEL_RE = re.compile(r"(?:TARE|TARRA|TARA)\s*[:=\-]?\s*(\d{1,2})\s?[.,·:]\s?(\d{1,2})(?!\d)", re.I)
+# Seen on the Primagaz videos: "1064KG" (4 digits, decimal point lost), "10 9KC" (space).
+# Require an explicit decimal separator (./,) or space for 3-digit readings so clipped strings
+# like "I65kC" (from "10.65KG" with missing "0.") are never misread as 16.5 kg.
+TARE_NO_SEP_RE = re.compile(r"(?<![\d.])(\d{2})(\d{2})\s*K\s*[G6C]", re.I)
 TARE_SPACE_RE = re.compile(r"(?<![\d.])(\d{2})\s(\d)\s*K\s*[G6C]", re.I)
 YEAR_AFTER_KG_RE = re.compile(r"K\s*[G6C]\s*[-–—~=._ ]?\s*(2\s?0\s?[1-4]\s?\d)", re.I)
 YEAR_RE = re.compile(r"(?<!\d)(20[1-4]\d)(?!\d)")
-TARE_RANGE = (8.0, 22.0)
+TARE_RANGE = (5.0, 20.0)
 STICKER_NET_WEIGHTS = {12.5, 10.5}
 YEAR_RANGE = (2010, 2049)
 
@@ -45,10 +49,13 @@ def parse_text(text: str) -> dict:
     """Candidates found in one OCR text (one crop)."""
     norm = normalise(text)
     tares = []
-    for whole, frac in TARE_RE.findall(norm):
-        value = float(f"{whole}.{frac}")
-        if TARE_RANGE[0] <= value <= TARE_RANGE[1]:
-            tares.append(round(value, 2))
+    for pattern in (TARE_RE, TARE_LABEL_RE):
+        for whole, frac in pattern.findall(norm):
+            value = float(f"{whole}.{frac}")
+            if TARE_RANGE[0] <= value <= TARE_RANGE[1]:
+                val = round(value, 2)
+                if val not in tares:
+                    tares.append(val)
     weak_tare = False
     if not tares:  # fall back to readings where the decimal separator was lost
         for pattern in (TARE_SPACE_RE, TARE_NO_SEP_RE):
@@ -68,7 +75,7 @@ def parse_text(text: str) -> dict:
     years = [y for y in years if YEAR_RANGE[0] <= y <= YEAR_RANGE[1]]
     # "10.8 KG-2034": tare directly followed by a year is the ink-jet print, not a sticker
     strong_tare = bool(re.search(TARE_RE.pattern + r"\s*[-–—~=._ ]?\s*2\s?0\s?[1-4]\s?\d", norm, re.I))
-    strong_tare = strong_tare or "TARE" in norm or "TARA" in norm
+    strong_tare = strong_tare or any(tok in norm for tok in ("TARE", "TARRA", "TARA"))
     return {"tare": tares, "year": years, "strong_year": strong_year, "strong_tare": strong_tare and not weak_tare,
             "weak_tare": weak_tare, "text": norm}
 

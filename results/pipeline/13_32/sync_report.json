@@ -1,0 +1,106 @@
+{
+  "recording": "13_32",
+  "main_mode": "robust",
+  "offsets": {
+    "front": 0,
+    "back_left": 24,
+    "back_right": 52
+  },
+  "offset_purity": {
+    "back_left": 0.8968,
+    "back_right": 0.9743
+  },
+  "offset_candidates": {
+    "back_left": [
+      {
+        "offset": 24,
+        "score": 0.8968,
+        "purity": 0.9345,
+        "overlap": 0.9597,
+        "total": 4549,
+        "colour_agreement": 1.0,
+        "combined_score": 0.8968
+      },
+      {
+        "offset": -55,
+        "score": 0.7572,
+        "purity": 0.913,
+        "overlap": 0.8293,
+        "total": 3931,
+        "colour_agreement": 0.6667,
+        "combined_score": 0.6058
+      },
+      {
+        "offset": 88,
+        "score": 0.6951,
+        "purity": 0.7825,
+        "overlap": 0.8884,
+        "total": 4211,
+        "colour_agreement": 0.6,
+        "combined_score": 0.5283
+      },
+      {
+        "offset": 54,
+        "score": 0.6888,
+        "purity": 0.7228,
+        "overlap": 0.953,
+        "total": 4517,
+        "colour_agreement": 0.8,
+        "combined_score": 0.6061
+      }
+    ],
+    "back_right": [
+      {
+        "offset": 52,
+        "score": 0.9743,
+        "purity": 0.983,
+        "overlap": 0.9911,
+        "total": 4698,
+        "colour_agreement": 1.0,
+        "combined_score": 0.9743
+      },
+      {
+        "offset": -23,
+        "score": 0.7321,
+        "purity": 0.8503,
+        "overlap": 0.861,
+        "total": 4081,
+        "colour_agreement": 0.6333,
+        "combined_score": 0.571
+      },
+      {
+        "offset": 120,
+        "score": 0.7133,
+        "purity": 0.8062,
+        "overlap": 0.8848,
+        "total": 4194,
+        "colour_agreement": 0.6667,
+        "combined_score": 0.5707
+      },
+      {
+        "offset": -77,
+        "score": 0.6686,
+        "purity": 0.8201,
+        "overlap": 0.8152,
+        "total": 3864,
+        "colour_agreement": 0.6333,
+        "combined_score": 0.5215
+      }
+    ]
+  },
+  "k": 6,
+  "stride": 2,
+  "min_area": 0.08,
+  "ground_truth_bottles": 120,
+  "reference_bottles": 0,
+  "modes": {
+    "strict": {
+      "bottles_found": 116,
+      "count_error": -4
+    },
+    "robust": {
+      "bottles_found": 116,
+      "count_error": -4
+    }
+  }
+}
