@@ -4,6 +4,7 @@ Deze map legt uit hoe het project werkt: welk bestand wat doet, wat erin gaat en
 
 | Bestand | Onderwerp |
 |---|---|
+| [experiment_history_en.md](experiment_history_en.md) | English timeline: experiments, failures, changes and current evidence |
 | [WS1_aanpak.md](WS1_aanpak.md) | De globale aanpak en hoe we meten |
 | [WS2_detectie.md](WS2_detectie.md) | Flessen detecteren (YOLO-detector) |
 | [WS4_tracking_en_sync.md](WS4_tracking_en_sync.md) | Tracken per camera en één ID per fles over de 3 camera's |
