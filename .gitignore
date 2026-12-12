@@ -61,3 +61,6 @@ results/pipeline/**/*.log
 testvideo/
 results/pipeline/**/*_dev.*
 results/predictions/gas_tank/videotest-1st-workshop.avi
+
+#presentation files.
+presentation_output
